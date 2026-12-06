@@ -19,6 +19,7 @@ import pandas as pd
 import streamlit as st
 import plotly.express as px
 import gdown
+from branch_comparison import render_branch_comparison
 from debtors import render_debtors_tab
 from credit_balances import render_credit_balances_tab
 from io import BytesIO
@@ -2102,7 +2103,7 @@ def render_direction_tab():
 # ---------------------------
 # TABS
 # ---------------------------
-tab0, tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10 = st.tabs([
+tab0, tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10, tab11 = st.tabs([
     "🏢 Dirección",
     "🧩 P&L (Repuestos vs Servicios)",
     "📌 KPIs (resto)",
@@ -2113,7 +2114,8 @@ tab0, tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10 = st.tabs([
     "💬 Presupuestos",
     "🎯 Cierre GAP",
     "💳 Deudores Postventa",
-    "💰 Saldos a favor"
+    "💰 Saldos a favor",
+    "📊 Comparativo por sucursal"
 ])
 # ============================================================
 # TAB 0 — DIRECCIÓN
@@ -2508,3 +2510,8 @@ with tab9:
 # TAB 10 — SALDOS A FAVOR Y CONCILIACIÓN
 with tab10:
     render_credit_balances_tab(df_deudores_raw, DEUDORES_SHEET_FOUND)
+
+
+# TAB 11 — COMPARATIVO POR SUCURSAL
+with tab11:
+    render_branch_comparison(df, meses_sel, semanas_sel, rep_sel, srv_sel, include_warranties)
