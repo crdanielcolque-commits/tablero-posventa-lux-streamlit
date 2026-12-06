@@ -133,16 +133,18 @@ def render_branch_comparison(source, months, weeks, rep_selected, srv_selected, 
     def color_column(column):
         colors = {"🟢": "#dcfce7", "🟡": "#fef3c7", "🔴": "#fee2e2", "⚪": "#f1f5f9"}
         return [f"background-color: {colors.get(str(v).split()[0], '#ffffff')}; color: #0f172a;" for v in column]
-    def emphasize_total(row):
-        return ["font-weight: bold;" if row.name == "TOTAL POSTVENTA" else "" for _ in row]
+    # El canvas de Streamlit no admite font-weight en el índice.
+    # Se usa una columna de texto con glifos de peso negrita y color soportado.
+    matrix = matrix.rename(index={"TOTAL POSTVENTA": "𝗧𝗢𝗧𝗔𝗟 𝗣𝗢𝗦𝗧𝗩𝗘𝗡𝗧𝗔"}).reset_index()
+    def branch_text_color(column):
+        return ["color: #000000;" for _ in column]
     # Reserva encabezado, todas las filas y espacio libre para la barra horizontal.
     matrix_height = max(300, 35 * (len(matrix.index) + 1) + 60)
     st.dataframe(
-        matrix.style.apply(color_column).apply(emphasize_total, axis=1).set_table_styles([
-            {"selector": "th", "props": [("font-weight", "bold")]}
-        ]), use_container_width=True,
+        matrix.style.apply(color_column).apply(branch_text_color, subset=["Sucursal"]),
+        hide_index=True, use_container_width=True,
         height=matrix_height,
-        column_config={"_index": st.column_config.TextColumn("Sucursal", width="medium")},
+        column_config={"Sucursal": st.column_config.TextColumn("Sucursal", width="medium")},
         key="compare_matrix",
     )
     st.caption("Total Postventa suma las sucursales mostradas. Cada columna mantiene separados KPI, apertura y unidad. Sin datos no equivale a 0%. El cumplimiento se calcula como suma del real / suma del objetivo; no se promedian porcentajes de cumplimiento.")
