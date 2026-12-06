@@ -137,7 +137,9 @@ def render_branch_comparison(source, months, weeks, rep_selected, srv_selected, 
     matrix_height = max(300, 35 * (len(matrix.index) + 1) + 60)
     st.dataframe(
         matrix.style.apply(color_column), use_container_width=True,
-        height=matrix_height, key="compare_matrix",
+        height=matrix_height,
+        column_config={"_index": st.column_config.TextColumn("Sucursal", width="medium")},
+        key="compare_matrix",
     )
     st.caption("Total Postventa suma las sucursales mostradas. Cada columna mantiene separados KPI, apertura y unidad. Sin datos no equivale a 0%. El cumplimiento se calcula como suma del real / suma del objetivo; no se promedian porcentajes de cumplimiento.")
     with st.expander("Detalle de reales, objetivos y estados"):
