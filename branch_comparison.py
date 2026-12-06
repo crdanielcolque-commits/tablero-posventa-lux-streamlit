@@ -129,14 +129,18 @@ def render_branch_comparison(source, months, weeks, rep_selected, srv_selected, 
         matrix.insert(0, "Facturación total", overview.reindex(matrix.index).fillna("⚪ Sin datos"))
     matrix = matrix.loc[:, comparison_column_order(matrix.columns)]
     total_row = comparison_total_row(kpis, summary)
-    matrix.loc["Total Postventa"] = [total_row.get(c, "⚪ Sin datos") for c in matrix.columns]
+    matrix.loc["TOTAL POSTVENTA"] = [total_row.get(c, "⚪ Sin datos") for c in matrix.columns]
     def color_column(column):
         colors = {"🟢": "#dcfce7", "🟡": "#fef3c7", "🔴": "#fee2e2", "⚪": "#f1f5f9"}
         return [f"background-color: {colors.get(str(v).split()[0], '#ffffff')}; color: #0f172a;" for v in column]
+    def emphasize_total(row):
+        return ["font-weight: bold;" if row.name == "TOTAL POSTVENTA" else "" for _ in row]
     # Reserva encabezado, todas las filas y espacio libre para la barra horizontal.
     matrix_height = max(300, 35 * (len(matrix.index) + 1) + 60)
     st.dataframe(
-        matrix.style.apply(color_column), use_container_width=True,
+        matrix.style.apply(color_column).apply(emphasize_total, axis=1).set_table_styles([
+            {"selector": "th", "props": [("font-weight", "bold")]}
+        ]), use_container_width=True,
         height=matrix_height,
         column_config={"_index": st.column_config.TextColumn("Sucursal", width="medium")},
         key="compare_matrix",
