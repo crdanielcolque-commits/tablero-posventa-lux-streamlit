@@ -1,4 +1,5 @@
 """Comparación de facturación y KPIs sin modificar las vistas existentes."""
+import unicodedata
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -47,6 +48,29 @@ def matrix_cell(row):
     return row["Estado"] if pd.isna(value) else row["Estado"].split()[0] + f" {value:.1%}"
 
 
+def comparison_column_order(columns):
+    """Prioriza conceptos pedidos y conserva el orden relativo del resto."""
+    def priority(column):
+        text = "".join(
+            c for c in unicodedata.normalize("NFKD", str(column).casefold())
+            if not unicodedata.combining(c)
+        )
+        if text == "facturacion total":
+            return 0
+        if "repuestos" in text and "mostrador" in text:
+            return 1
+        if "repuestos" in text and "taller" in text:
+            return 2
+        if "cpu" in text:
+            return 3
+        if "accesorio" in text:
+            return 4
+        if "neumatic" in text:
+            return 5
+        return 6
+    return sorted(columns, key=priority)
+
+
 def render_branch_comparison(source, months, weeks, rep_selected, srv_selected, include_warranties):
     st.markdown("## Comparativo por sucursal")
     st.caption("Acumulado de las semanas seleccionadas. Compara todas las sucursales por defecto; el filtro lateral de sucursal no limita esta vista.")
@@ -87,6 +111,7 @@ def render_branch_comparison(source, months, weeks, rep_selected, srv_selected, 
     if not summary.empty:
         overview = summary.set_index("Sucursal").apply(matrix_cell, axis=1)
         matrix.insert(0, "Facturación total", overview.reindex(matrix.index).fillna("⚪ Sin datos"))
+    matrix = matrix.loc[:, comparison_column_order(matrix.columns)]
     def color_column(column):
         colors = {"🟢": "#dcfce7", "🟡": "#fef3c7", "🔴": "#fee2e2", "⚪": "#f1f5f9"}
         return [f"background-color: {colors.get(str(v).split()[0], '#ffffff')}; color: #0f172a;" for v in column]
