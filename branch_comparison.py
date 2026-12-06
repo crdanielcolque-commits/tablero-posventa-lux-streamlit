@@ -71,6 +71,22 @@ def comparison_column_order(columns):
     return sorted(columns, key=priority)
 
 
+def comparison_total_row(kpis, summary):
+    """Calcula el total con importes, sin promediar porcentajes de sucursales."""
+    totals = kpis.groupby("Indicador")[["Real", "Objetivo"]].sum(min_count=1)
+    row = {}
+    for indicator, values in totals.iterrows():
+        value = values["Real"] / values["Objetivo"] if values["Objetivo"] > 0 else np.nan
+        nonadditive = kpis.loc[kpis["Indicador"].eq(indicator), "Tipo_KPI"].astype(str).str.contains("%", regex=False).any()
+        row[indicator] = "⚪ Revisar ponderación" if nonadditive else matrix_cell({"Cumplimiento": value, "Estado": status(value)})
+    if not summary.empty:
+        real = summary["Facturación"].sum()
+        objective = summary["Objetivo"].sum()
+        value = real / objective if objective > 0 else np.nan
+        row["Facturación total"] = matrix_cell({"Cumplimiento": value, "Estado": status(value)})
+    return row
+
+
 def render_branch_comparison(source, months, weeks, rep_selected, srv_selected, include_warranties):
     st.markdown("## Comparativo por sucursal")
     st.caption("Acumulado de las semanas seleccionadas. Compara todas las sucursales por defecto; el filtro lateral de sucursal no limita esta vista.")
@@ -112,16 +128,18 @@ def render_branch_comparison(source, months, weeks, rep_selected, srv_selected, 
         overview = summary.set_index("Sucursal").apply(matrix_cell, axis=1)
         matrix.insert(0, "Facturación total", overview.reindex(matrix.index).fillna("⚪ Sin datos"))
     matrix = matrix.loc[:, comparison_column_order(matrix.columns)]
+    total_row = comparison_total_row(kpis, summary)
+    matrix.loc["Total Postventa"] = [total_row.get(c, "⚪ Sin datos") for c in matrix.columns]
     def color_column(column):
         colors = {"🟢": "#dcfce7", "🟡": "#fef3c7", "🔴": "#fee2e2", "⚪": "#f1f5f9"}
         return [f"background-color: {colors.get(str(v).split()[0], '#ffffff')}; color: #0f172a;" for v in column]
     # Reserva encabezado, todas las filas y espacio libre para la barra horizontal.
-    matrix_height = max(265, 35 * (len(matrix.index) + 1) + 25)
+    matrix_height = max(300, 35 * (len(matrix.index) + 1) + 60)
     st.dataframe(
         matrix.style.apply(color_column), use_container_width=True,
         height=matrix_height, key="compare_matrix",
     )
-    st.caption("Cada columna mantiene separados KPI, apertura y unidad. Sin datos no equivale a 0%. El cumplimiento se calcula como suma del real / suma del objetivo; no se promedian porcentajes de cumplimiento.")
+    st.caption("Total Postventa suma las sucursales mostradas. Cada columna mantiene separados KPI, apertura y unidad. Sin datos no equivale a 0%. El cumplimiento se calcula como suma del real / suma del objetivo; no se promedian porcentajes de cumplimiento.")
     with st.expander("Detalle de reales, objetivos y estados"):
         detail = kpis.drop(columns=["Indicador"]).rename(columns={"Categoria_KPI": "Apertura", "Tipo_KPI": "Unidad"}).copy()
         detail["Cumplimiento"] = detail["Cumplimiento"].map(lambda v: "—" if pd.isna(v) else f"{v:.1%}")
