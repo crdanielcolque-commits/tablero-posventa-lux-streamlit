@@ -115,7 +115,12 @@ def render_branch_comparison(source, months, weeks, rep_selected, srv_selected, 
     def color_column(column):
         colors = {"🟢": "#dcfce7", "🟡": "#fef3c7", "🔴": "#fee2e2", "⚪": "#f1f5f9"}
         return [f"background-color: {colors.get(str(v).split()[0], '#ffffff')}; color: #0f172a;" for v in column]
-    st.dataframe(matrix.style.apply(color_column), use_container_width=True, key="compare_matrix")
+    # Reserva encabezado, todas las filas y espacio libre para la barra horizontal.
+    matrix_height = max(300, 35 * (len(matrix.index) + 1) + 60)
+    st.dataframe(
+        matrix.style.apply(color_column), use_container_width=True,
+        height=matrix_height, key="compare_matrix",
+    )
     st.caption("Cada columna mantiene separados KPI, apertura y unidad. Sin datos no equivale a 0%. El cumplimiento se calcula como suma del real / suma del objetivo; no se promedian porcentajes de cumplimiento.")
     with st.expander("Detalle de reales, objetivos y estados"):
         detail = kpis.drop(columns=["Indicador"]).rename(columns={"Categoria_KPI": "Apertura", "Tipo_KPI": "Unidad"}).copy()
