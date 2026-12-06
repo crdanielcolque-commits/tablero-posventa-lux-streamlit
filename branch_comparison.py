@@ -116,7 +116,7 @@ def render_branch_comparison(source, months, weeks, rep_selected, srv_selected, 
         colors = {"🟢": "#dcfce7", "🟡": "#fef3c7", "🔴": "#fee2e2", "⚪": "#f1f5f9"}
         return [f"background-color: {colors.get(str(v).split()[0], '#ffffff')}; color: #0f172a;" for v in column]
     # Reserva encabezado, todas las filas y espacio libre para la barra horizontal.
-    matrix_height = max(300, 35 * (len(matrix.index) + 1) + 60)
+    matrix_height = max(265, 35 * (len(matrix.index) + 1) + 25)
     st.dataframe(
         matrix.style.apply(color_column), use_container_width=True,
         height=matrix_height, key="compare_matrix",
