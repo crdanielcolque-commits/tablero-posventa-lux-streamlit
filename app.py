@@ -1243,18 +1243,29 @@ def spark_evolucion(df_scope_month: pd.DataFrame, chart_key: str):
 
     gg = g.copy()
     gg["Cumpl"] = gg["Cumpl_sem"]
-    gg["Cumpl_plot"] = gg["Cumpl"].clip(upper=cap_val) if cap_on else gg["Cumpl"]
+    gg["Cumpl_plot"] = gg["Cumpl"]
     gg["txt"] = gg["Cumpl"].apply(pct_str)
 
     fig = px.line(gg, x="Eje", y="Cumpl_plot", markers=True, text="txt")
-    fig.update_traces(mode="lines+markers+text", textposition="top center")
+    fig.update_traces(mode="lines+markers+text", textposition="top center",
+                      textfont_size=11, cliponaxis=False)
     fig.update_layout(
-        height=220,
-        margin=dict(l=10, r=10, t=25, b=10),
+        height=320,
+        margin=dict(l=45, r=30, t=50, b=75),
         xaxis_title="",
         yaxis_title=""
     )
-    fig.update_yaxes(tickformat=".0%", range=cumplimiento_axis_range(gg["Cumpl_plot"]))
+    axis_range = cumplimiento_axis_range(gg["Cumpl_plot"])
+    # Margen dinámico para que las etiquetas de máximos no toquen el borde.
+    span = axis_range[1] - axis_range[0]
+    axis_range[1] += max(0.15 * span, 0.15)
+    fig.update_yaxes(tickformat=".0%", range=axis_range, automargin=True)
+    # Etiquetas breves en meses únicos; el mes completo sigue visible al pasar el cursor.
+    ticks = ("S" + gg["Semana_Mes"].astype(str)).tolist() if gg["Mes"].nunique() == 1 else gg["Eje"].tolist()
+    fig.update_xaxes(tickmode="array", tickvals=gg["Eje"].tolist(), ticktext=ticks,
+                     tickangle=0 if gg["Mes"].nunique() == 1 else -30, automargin=True)
+    fig.update_traces(customdata=gg[["Cumpl", "Real", "Obj"]].to_numpy(),
+                      hovertemplate="%{x}<br>Cumplimiento: %{customdata[0]:.1%}<br>Real: $%{customdata[1]:,.0f}<br>Objetivo: $%{customdata[2]:,.0f}<extra></extra>")
 
     st.plotly_chart(fig, use_container_width=True, key=chart_key)
 
