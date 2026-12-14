@@ -1894,7 +1894,7 @@ def build_weekly_and_cumulative(evolucion, sucursales, selected_weeks):
     return weekly[weekly["Semana_Num"].isin(selected_weeks)].copy()
 
 
-def direction_evolution_figure(data, axis_range, weekly_color):
+def direction_evolution_figure(data, axis_range, weekly_color, value_prefix="$", apply_visual_cap=True):
     import plotly.graph_objects as go
     periods = data["Mes"].apply(build_month_label) + " - S" + data["Semana_Mes"].astype(str)
     fig = go.Figure()
@@ -1903,13 +1903,13 @@ def direction_evolution_figure(data, axis_range, weekly_color):
         ("Acumulado del mes", "Cumpl_Acum", "Real_Acum", "Obj_Acum", "#b45309", "dash", "bottom center"),
     ]:
         values = data[value_col]
-        visual = values.clip(upper=cap_val) if cap_on else values
+        visual = values.clip(upper=cap_val) if cap_on and apply_visual_cap else values
         fig.add_trace(go.Scatter(
             x=periods, y=visual, name=label, mode="lines+markers+text",
             line=dict(color=color, width=3, dash=dash), text=values.apply(pct_str),
             textposition=position, textfont=dict(size=11), connectgaps=False,
             customdata=data[[value_col, real_col, obj_col]].to_numpy(),
-            hovertemplate="%{x}<br>" + label + ": %{customdata[0]:.1%}<br>Real: $%{customdata[1]:,.0f}<br>Objetivo: $%{customdata[2]:,.0f}<extra></extra>",
+            hovertemplate="%{x}<br>" + label + ": %{customdata[0]:.1%}<br>Real: " + value_prefix + "%{customdata[1]:,.0f}<br>Objetivo: " + value_prefix + "%{customdata[2]:,.0f}<extra></extra>",
         ))
     fig.update_yaxes(tickformat=".0%", range=axis_range, title_text="Cumplimiento")
     fig.update_xaxes(title_text="Semana", categoryorder="array", categoryarray=periods.tolist())
@@ -2355,6 +2355,30 @@ with tab2:
                 unsafe_allow_html=True
             )
             st.markdown(f"**Cumpl. Acum.:** {pct_str(c)}")
+
+            st.markdown("### Evolución semanal y acumulada")
+            kpi_month = df_month[
+                (df_month["KPI"] == kpi_sel) & (df_month["Tipo_KPI"] == t)
+            ].copy()
+            kpi_month = apply_obj0_filter(kpi_month, show_obj0)
+            evolution = build_weekly_and_cumulative(
+                kpi_month, kpi_month["Sucursal"].dropna().unique().tolist(), semanas_sel
+            )
+            if evolution[["Cumpl", "Cumpl_Acum"]].dropna(how="all").empty:
+                st.info("No hay objetivos válidos para graficar la evolución de este KPI.")
+            else:
+                values = pd.concat([evolution["Cumpl"], evolution["Cumpl_Acum"]], ignore_index=True)
+                axis_range = cumplimiento_axis_range(values)
+                axis_range[1] += max((axis_range[1] - axis_range[0]) * 0.15, 0.15)
+                fig_evolution = direction_evolution_figure(
+                    evolution, axis_range, "#2563eb",
+                    value_prefix="$" if t == "$" else "", apply_visual_cap=False,
+                )
+                fig_evolution.update_traces(cliponaxis=False)
+                st.plotly_chart(
+                    fig_evolution, use_container_width=True, key=f"kpi_evolution_{kpi_sel}_{t}"
+                )
+                st.caption("Semanal = real / objetivo de cada semana. Acumulado = suma del real / suma del objetivo desde el inicio del mes hasta cada semana. Incluye semanas anteriores aunque no estén visibles y reinicia cada mes. Respeta las sucursales seleccionadas.")
 
             g = xt.groupby("Sucursal", as_index=False).agg(
                 Real=("Real_val", "sum"),
